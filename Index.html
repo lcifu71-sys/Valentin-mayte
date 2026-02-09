@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mayte… ¿Sí o sí? 💘</title>
+  <style>
+    body{
+      margin:0; min-height:100vh;
+      display:grid; place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #ffe3ec, #fff 55%, #ffe9f2);
+    }
+    .card{
+      width:92vw; max-width:760px;
+      background:white;
+      border-radius:24px;
+      padding:28px;
+      box-shadow: 0 18px 60px rgba(0,0,0,.12);
+      position:relative;
+      overflow:hidden;
+    }
+    h1{ margin:0 0 6px; font-size:clamp(28px,4vw,42px); }
+    p{ margin: 8px 0 14px; font-size:18px; color:#444; line-height:1.5; }
+    .playground{
+      margin-top:18px;
+      height:240px;
+      border-radius:18px;
+      background: linear-gradient(180deg, #fff7fb, #fff);
+      border:1px dashed rgba(255,0,100,.35);
+      position:relative;
+      overflow:hidden;
+    }
+    .center{
+      position:absolute; inset:0;
+      display:flex; justify-content:center; align-items:center;
+      gap:14px;
+      pointer-events:none;
+    }
+    .btn{
+      pointer-events:auto;
+      border:0;
+      padding:12px 20px;
+      border-radius:999px;
+      font-size:18px;
+      font-weight:800;
+      cursor:pointer;
+      box-shadow:0 10px 25px rgba(0,0,0,.12);
+      user-select:none;
+      touch-action: manipulation;
+    }
+    #yes{
+      background:linear-gradient(180deg,#ff2d78,#ff005d);
+      color:white;
+    }
+    #no{
+      position:absolute;
+      background:#f0f0f0;
+      color:#333;
+    }
+    .toast{
+      margin-top:14px;
+      padding:10px 12px;
+      border-radius:14px;
+      background:#fff1f6;
+      border:1px solid rgba(255,0,100,.18);
+      color:#7a1036;
+      font-weight:650;
+      min-height: 46px;
+      display:flex;
+      align-items:center;
+    }
+    .msg{
+      display:none;
+      margin-top:16px;
+      padding:14px;
+      border-radius:16px;
+      background:#fff1f6;
+      color:#7a1036;
+      font-weight:750;
+    }
+    .signature{
+      margin-top:8px;
+      font-size:16px;
+      color:#555;
+      font-style:italic;
+      font-weight:600;
+    }
+
+    /* Hearts */
+    .heart{
+      position:absolute;
+      font-size: 20px;
+      will-change: transform, opacity;
+      pointer-events:none;
+      animation: pop 900ms ease-out forwards;
+      filter: drop-shadow(0 8px 14px rgba(0,0,0,.14));
+    }
+    @keyframes pop{
+      0%   { transform: translate(0,0) scale(.6) rotate(0deg); opacity: 0; }
+      10%  { opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.25) rotate(var(--rot)); opacity: 0; }
+    }
+
+    /* Tiny wiggle when "No" is attempted */
+    .wiggle{ animation: wiggle 240ms ease-in-out; }
+    @keyframes wiggle{
+      0%{ transform: rotate(0deg); }
+      25%{ transform: rotate(-6deg); }
+      50%{ transform: rotate(6deg); }
+      75%{ transform: rotate(-4deg); }
+      100%{ transform: rotate(0deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Mayte 💖</h1>
+    <p>
+      Tengo una pregunta seria… (bueno, casi seria 😄)<br>
+      <strong>¿Quieres ser mi San Valentín?</strong>
+    </p>
+
+    <div class="playground" id="zone" aria-label="Zona de botones">
+      <div class="center">
+        <button class="btn" id="yes">Sí 💘</button>
+      </div>
+      <button class="btn" id="no" type="button" aria-label="No (no funciona)">No 🙈</button>
+    </div>
+
+    <div class="toast" id="toast">Pista: el “No” está en modo *escape room* 😂</div>
+
+    <div class="msg" id="msg">
+      ¡SÍIIII! 😍💐💘<br>
+      Confirmado: Mayte tiene el mejor gusto del universo 😌✨
+      <div class="signature">— Con todo mi amor (y mis travesuras), Luis</div>
+    </div>
+  </div>
+
+  <script>
+    const noBtn  = document.getElementById("no");
+    const yesBtn = document.getElementById("yes");
+    const zone   = document.getElementById("zone");
+    const toast  = document.getElementById("toast");
+    const msg    = document.getElementById("msg");
+
+    const dodges = [
+      "¡Uy! Ese botón dijo: “hoy no trabajo” 🙅‍♂️😂",
+      "No disponible por mantenimiento… de amor 💘🔧",
+      "Intento inválido. Motivo: *Luis te ama demasiado* 😌",
+      "Ese “No” está en huelga. Pide vacaciones 😭",
+      "El “No” se fue por tacos. Vuelve nunca 🌮🏃‍♂️",
+      "Error 404: ‘No’ no encontrado 😄",
+      "Nice try 😏… pero esto es ‘Sí’ o ‘Sí’ 💞"
+    ];
+
+    let dodgeCount = 0;
+
+    function moveNo() {
+      const pad = 10;
+      const area = zone.getBoundingClientRect();
+      const btn  = noBtn.getBoundingClientRect();
+
+      const maxX = area.width  - btn.width  - pad;
+      const maxY = area.height - btn.height - pad;
+
+      // Slightly bias away from the center where "Sí" sits
+      let x = Math.random() * maxX + pad;
+      let y = Math.random() * maxY + pad;
+
+      // Keep it away from top middle so it doesn't overlap the yes button area too much
+      if (x > area.width*0.35 && x < area.width*0.65 && y < area.height*0.55) {
+        y = area.height*0.72;
+      }
+
+      noBtn.style.left = `${x}px`;
+      noBtn.style.top  = `${y}px`;
+
+      // Funny toast message rotation
+      toast.textContent = dodges[dodgeCount % dodges.length];
+      dodgeCount++;
+
+      // Wiggle for extra comedy
+      noBtn.classList.remove("wiggle");
+      void noBtn.offsetWidth; // reflow to restart animation
+      noBtn.classList.add("wiggle");
+    }
+
+    function spawnHearts(count = 22) {
+      const rect = yesBtn.getBoundingClientRect();
+      const originX = rect.left + rect.width / 2 + window.scrollX;
+      const originY = rect.top  + rect.height / 2 + window.scrollY;
+
+      const emojis = ["💖","💘","💕","💗","💓","💞","❤️","😍"];
+      for (let i = 0; i < count; i++) {
+        const h = document.createElement("div");
+        h.className = "heart";
+        h.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+
+        // Random burst direction
+        const dx = (Math.random() * 320 - 160).toFixed(0) + "px";
+        const dy = (Math.random() * -260 - 40).toFixed(0) + "px";
+        const rot = (Math.random() * 180 - 90).toFixed(0) + "deg";
+
+        h.style.setProperty("--dx", dx);
+        h.style.setProperty("--dy", dy);
+        h.style.setProperty("--rot", rot);
+
+        h.style.left = originX + "px";
+        h.style.top  = originY + "px";
+        h.style.fontSize = (16 + Math.random()*18).toFixed(0) + "px";
+
+        document.body.appendChild(h);
+        h.addEventListener("animationend", () => h.remove());
+      }
+    }
+
+    // Initialize position
+    window.addEventListener("load", () => moveNo());
+    window.addEventListener("resize", () => moveNo());
+
+    // Dodge behaviors
+    noBtn.addEventListener("mouseenter", moveNo);
+    noBtn.addEventListener("mousemove", moveNo);
+
+    noBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault(); // prevent click; makes it "not work"
+      moveNo();
+    }, { passive:false });
+
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      moveNo();
+    });
+
+    noBtn.addEventListener("focus", () => {
+      noBtn.blur();
+      moveNo();
+    });
+
+    // YES behavior
+    yesBtn.addEventListener("click", () => {
+      spawnHearts(28);
+      msg.style.display = "block";
+      toast.textContent = "Excelente elección 😌💘 (Luis aprueba oficialmente ✅)";
+      noBtn.style.display = "none";
+      msg.scrollIntoView({ behavior:"smooth", block:"nearest" });
+    });
+  </script>
+</body>
+</html>
